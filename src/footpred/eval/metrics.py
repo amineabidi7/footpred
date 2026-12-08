@@ -49,15 +49,22 @@ def _one_hot(y: NDArray[np.int64]) -> NDArray[np.float64]:
     return np.eye(N_CLASSES)[y]
 
 
-def log_loss(probs: ArrayLike, outcomes: ArrayLike, eps: float = 1e-15) -> float:
-    """Moyenne de -ln(p donnée au résultat réel). Plus petit = mieux.
+def log_loss_per_match(
+    probs: ArrayLike, outcomes: ArrayLike, eps: float = 1e-15
+) -> NDArray[np.float64]:
+    """-ln(p donnée au résultat réel), match par match (base du bootstrap).
 
     Les probabilités sont bornées à [eps, 1] : sans ça, une probabilité 0 sur
     le résultat réel donnerait +inf. Avec eps=1e-15 la perte maximale par match est ~34,5.
     """
     p, y = _validate(probs, outcomes)
     p_true = np.clip(p[np.arange(len(p)), y], eps, 1.0)
-    return float(-np.log(p_true).mean())
+    return -np.log(p_true)
+
+
+def log_loss(probs: ArrayLike, outcomes: ArrayLike, eps: float = 1e-15) -> float:
+    """Moyenne de -ln(p donnée au résultat réel). Plus petit = mieux."""
+    return float(log_loss_per_match(probs, outcomes, eps).mean())
 
 
 def brier_score(probs: ArrayLike, outcomes: ArrayLike) -> float:
@@ -105,3 +112,22 @@ def ece(probs: ArrayLike, outcomes: ArrayLike, n_bins: int = 10) -> float:
             gap = abs(correct[in_bin].mean() - confidence[in_bin].mean())
             total += in_bin.mean() * gap
     return float(total)
+
+
+def bootstrap_mean_ci(
+    values: ArrayLike, n_boot: int = 1000, level: float = 0.95, seed: int = 0
+) -> tuple[float, float]:
+    """Intervalle de confiance bootstrap (percentiles) de la moyenne de `values`.
+
+    Rééchantillonne les MATCHS avec remise. Hypothèse : matchs indépendants, ce qui
+    n'est qu'approximatif (même équipe, même période). Graine fixée : résultat reproductible.
+    """
+    v = np.asarray(values, dtype=np.float64)
+    if v.ndim != 1 or len(v) == 0:
+        raise ValueError("values doit être un vecteur non vide")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(v), size=(n_boot, len(v)))
+    means = v[idx].mean(axis=1)
+    alpha = (1 - level) / 2
+    lo, hi = np.quantile(means, [alpha, 1 - alpha])
+    return float(lo), float(hi)

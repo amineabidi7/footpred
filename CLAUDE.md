@@ -152,7 +152,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 **Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.6 (non démarrée)
+**Étape en cours :** 1.7 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
@@ -160,7 +160,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - [x] 1.3 Audit données / noms d'équipes ✅
 - [x] 1.4 DuckDB + DVC ✅
 - [x] 1.5 Métriques d'évaluation ✅
-- [ ] 1.6 Benchmark Pinnacle (proportionnel) + baselines
+- [x] 1.6 Benchmark Pinnacle (proportionnel) + baselines ✅
 - [ ] 1.7 Splitter walk-forward
 - [ ] 1.8 Elo + tests anti-fuite
 - [ ] 1.9 Features forme / repos + tests anti-fuite
@@ -184,6 +184,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Pinnacle absent après mi-janvier 2026 : benchmark Pinnacle uniquement sur les matchs où les 3 cotes existent (`pinnacle_mask`). 2025/26 reste dans l'entraînement et les features. Comparaison modèle vs marché toujours sur le MÊME sous-ensemble ; le nombre de matchs écartés est publié avec le résultat. Pas de benchmark de remplacement (Avg/Max) pour l'instant.
 - DVC : `data/raw` suivi par `data/raw.dvc`, pipeline `dvc.yaml` (étape `build_dataset` -> `data/processed/matches.parquet`). Remote `localstore` = dossier `Desktop/footpred-dvc-remote` (hors dépôt, sur le même disque : PAS une vraie sauvegarde). Télémétrie DVC désactivée.
 - Métriques (`footpred.eval.metrics`) : probs (n,3) ordre [H,D,A], outcomes 0/1/2. Brier multiclasse non divisé par K (0 à 2). ECE = top-label, 10 bins égaux. log-loss clippée à 1e-15. Entrées invalides = ValueError.
+- Benchmark (`footpred.eval.benchmark`) : tous les modèles évalués sur les MÊMES matchs = Pinnacle ouverture ET clôture complets + historique disponible. Baseline fréquences = fréquences H/D/A de la ligue sur les saisons STRICTEMENT antérieures (la 1re saison de chaque ligue est écartée). IC95 % par bootstrap des matchs (1000 tirages, graine 0), NON appariés.
 - DuckDB : `footpred.data.query.connect` expose le Parquet comme vue SQL `matches`.
 - Aucune table de normalisation des noms d'équipes nécessaire sur ces 20 fichiers ; garde-fou : `check_teams_per_season` (20 équipes par ligue/saison).
 
@@ -193,6 +194,13 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Clôture Pinnacle complète (3 cotes) : 7237 / 7600 matchs. Hors 2025/26 : 6839 / 6840 (1 match manquant, Liga 2017-10-14).
 - 2025/26 : PL 210 / 380 (cotes absentes du 2026-01-17 au 2026-05-24), Liga 188 / 380 (trou isolé le 2025-12-15, puis absentes à partir de mi-janvier). Cause de la coupure NON vérifiée.
 - Autres bookmakers (Bet365, Avg, Max) : vides à 0 % après la coupure en 2025/26 (mesuré sur les CSV bruts).
+- Benchmark 1.6 (6474 matchs évalués sur 7600 ; 366 écartés sans Pinnacle complet, 760 écartés sans historique) :
+  - Pinnacle clôture démarginé (proportionnel) : log-loss 0.9596 [IC95 0.9480 ; 0.9726], Brier 0.5691, RPS 0.1929, ECE 0.0120, accuracy 0.5462.
+  - Pinnacle pré-clôture démarginé : log-loss 0.9629 [0.9513 ; 0.9753], Brier 0.5713, RPS 0.1939, ECE 0.0127, accuracy 0.5434.
+  - Fréquences historiques : log-loss 1.0686 [1.0619 ; 1.0757], Brier 0.6463, RPS 0.2296, ECE 0.0155, accuracy 0.4461.
+  - Uniforme 1/3 : log-loss 1.0986 (= ln 3), Brier 0.6667 (= 6/9), RPS 0.2363. Son ECE (0.1128) et son accuracy sont des artefacts du départage d'égalité d'argmax : à ignorer.
+  - Domicile gagne : accuracy 0.4461 (référence, pas une métrique principale).
+  - Limite : les IC ne sont pas appariés ; leur recouvrement entre clôture et pré-clôture ne dit rien sur la différence réelle (test apparié à faire).
 - Pipeline DVC : suppression de data/raw et data/processed, `dvc pull` + `dvc repro --force` -> Parquet au hash identique (SHA256 4E1C8D02...), 7600 lignes. Mesuré sur cette machine, même environnement uniquement.
 
 ### Blocages / points à vérifier
@@ -203,4 +211,4 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.6 (benchmark Pinnacle : probabilités implicites, démarginage proportionnel, baseline domicile/fréquences, via pinnacle_mask) en suivant le protocole 2.2.
+- Démarrer l'étape 1.7 (splitter walk-forward + tests : aucun match de test avant le train, embargo si besoin) en suivant le protocole 2.2.
