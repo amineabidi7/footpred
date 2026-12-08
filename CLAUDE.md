@@ -152,12 +152,12 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 **Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.3 (non démarrée)
+**Étape en cours :** 1.4 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
 - [x] 1.2 Ingestion + schéma pandera ✅
-- [ ] 1.3 Audit données / noms d'équipes
+- [x] 1.3 Audit données / noms d'équipes ✅
 - [ ] 1.4 DuckDB + DVC
 - [ ] 1.5 Métriques d'évaluation
 - [ ] 1.6 Benchmark Pinnacle (proportionnel) + baselines
@@ -181,15 +181,20 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Noyau obligatoire : Div, Date, HomeTeam, AwayTeam, FTHG, FTAG, FTR. Optionnel : Time (absent 1617-1819), cotes Pinnacle PS*/PSC*, tirs HS/AS/HST/AST. Reste du CSV conservé en raw, hors schéma.
 - Dates illisibles = erreur (jamais de NaT). Deux formats gérés : dd/mm/yyyy et dd/mm/yy.
 - Tri global sur (date, ligue, équipe à domicile) : les matchs d'un même jour sont à traiter comme simultanés.
+- Pinnacle absent après mi-janvier 2026 : benchmark Pinnacle uniquement sur les matchs où les 3 cotes existent (`pinnacle_mask`). 2025/26 reste dans l'entraînement et les features. Comparaison modèle vs marché toujours sur le MÊME sous-ensemble ; le nombre de matchs écartés est publié avec le résultat. Pas de benchmark de remplacement (Avg/Max) pour l'instant.
+- Aucune table de normalisation des noms d'équipes nécessaire sur ces 20 fichiers ; garde-fou : `check_teams_per_season` (20 équipes par ligue/saison).
 
 ### Résultats mesurés (uniquement des chiffres produits par le code)
 - Dataset `data/processed/matches.parquet` : 7600 lignes (2 ligues x 10 saisons x 380), 2016-08-13 à 2026-05-24, validé pandera.
 - Fréquence du résultat à domicile : PL 44,6 %, Liga 45,5 % (descriptif, pas une performance de modèle).
+- Clôture Pinnacle complète (3 cotes) : 7237 / 7600 matchs. Hors 2025/26 : 6839 / 6840 (1 match manquant, Liga 2017-10-14).
+- 2025/26 : PL 210 / 380 (cotes absentes du 2026-01-17 au 2026-05-24), Liga 188 / 380 (trou isolé le 2025-12-15, puis absentes à partir de mi-janvier). Cause de la coupure NON vérifiée.
+- Autres bookmakers (Bet365, Avg, Max) : vides à 0 % après la coupure en 2025/26 (mesuré sur les CSV bruts).
 
 ### Blocages / points à vérifier
-- Disponibilité réelle des colonnes de cotes Pinnacle par saison : à auditer à l'étape 1.3.
+- Pinnacle manquant après mi-janvier 2026 (voir Décisions) : cause inconnue, à surveiller pour le suivi live (2.6).
 - Hook claude-mem bloque l'outil Read (Git Bash absent) : installer Git for Windows.
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.3 (audit : colonnes de cotes Pinnacle par saison, taux de valeurs vides, noms d'équipes) en suivant le protocole 2.2.
+- Démarrer l'étape 1.4 (DuckDB + pipeline DVC, make reproduce) en suivant le protocole 2.2.
