@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Prédiction 1X2 / scores (Premier League, La Liga) comparée honnêtement à Pinnacle."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []  # volontairement vide : chaque dépendance est ajoutée (uv add) à l'étape qui en a besoin
+dependencies = [
+    "pandas>=3.1.2",
+    "pandera>=0.36.0",
+    "pyarrow>=26.0.1",
+]  # chaque dépendance est ajoutée (uv add) à l'étape qui en a besoin
 
 [dependency-groups]
 dev = [

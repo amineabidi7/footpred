@@ -150,13 +150,13 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 ## [ÉTAT D'AVANCEMENT]
 
-**Dernière mise à jour :** 2026-12-03
+**Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.2 (non démarrée)
+**Étape en cours :** 1.3 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
-- [ ] 1.2 Ingestion + schéma pandera
+- [x] 1.2 Ingestion + schéma pandera ✅
 - [ ] 1.3 Audit données / noms d'équipes
 - [ ] 1.4 DuckDB + DVC
 - [ ] 1.5 Métriques d'évaluation
@@ -176,9 +176,15 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Racine du dépôt = `score_foot/` (équivaut au `footpred/` de l'arborescence), package `footpred` en src layout.
 - Dépendances runtime vides : chaque lib est ajoutée par `uv add` à l'étape qui en a besoin.
 - pre-commit = hooks locaux (`uv run ruff check`, `ruff format --check`, `pytest`).
+- Saisons : 2016/17 à 2025/26 (codes 1617 à 2526), E0 et SP1. 2026/27 exclue (incomplète).
+- Raw immuable : `download_season` refuse d'écraser un fichier existant. Nettoyage = fonction pure `clean_matches`.
+- Noyau obligatoire : Div, Date, HomeTeam, AwayTeam, FTHG, FTAG, FTR. Optionnel : Time (absent 1617-1819), cotes Pinnacle PS*/PSC*, tirs HS/AS/HST/AST. Reste du CSV conservé en raw, hors schéma.
+- Dates illisibles = erreur (jamais de NaT). Deux formats gérés : dd/mm/yyyy et dd/mm/yy.
+- Tri global sur (date, ligue, équipe à domicile) : les matchs d'un même jour sont à traiter comme simultanés.
 
 ### Résultats mesurés (uniquement des chiffres produits par le code)
-- (aucun pour l'instant)
+- Dataset `data/processed/matches.parquet` : 7600 lignes (2 ligues x 10 saisons x 380), 2016-08-13 à 2026-05-24, validé pandera.
+- Fréquence du résultat à domicile : PL 44,6 %, Liga 45,5 % (descriptif, pas une performance de modèle).
 
 ### Blocages / points à vérifier
 - Disponibilité réelle des colonnes de cotes Pinnacle par saison : à auditer à l'étape 1.3.
@@ -186,4 +192,4 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.2 (ingestion CSV E0 / SP1 + schéma pandera) en suivant le protocole 2.2.
+- Démarrer l'étape 1.3 (audit : colonnes de cotes Pinnacle par saison, taux de valeurs vides, noms d'équipes) en suivant le protocole 2.2.
