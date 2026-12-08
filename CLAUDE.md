@@ -152,7 +152,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 **Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.8 (non démarrée)
+**Étape en cours :** 1.9 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
@@ -162,7 +162,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - [x] 1.5 Métriques d'évaluation ✅
 - [x] 1.6 Benchmark Pinnacle (proportionnel) + baselines ✅
 - [x] 1.7 Splitter walk-forward ✅
-- [ ] 1.8 Elo + tests anti-fuite
+- [x] 1.8 Elo + tests anti-fuite ✅
 - [ ] 1.9 Features forme / repos + tests anti-fuite
 - [ ] 1.10 Poisson / Dixon-Coles
 - [ ] 1.11 LightGBM Poisson
@@ -186,6 +186,9 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Métriques (`footpred.eval.metrics`) : probs (n,3) ordre [H,D,A], outcomes 0/1/2. Brier multiclasse non divisé par K (0 à 2). ECE = top-label, 10 bins égaux. log-loss clippée à 1e-15. Entrées invalides = ValueError.
 - Benchmark (`footpred.eval.benchmark`) : tous les modèles évalués sur les MÊMES matchs = Pinnacle ouverture ET clôture complets + historique disponible. Baseline fréquences = fréquences H/D/A de la ligue sur les saisons STRICTEMENT antérieures (la 1re saison de chaque ligue est écartée). IC95 % par bootstrap des matchs (1000 tirages, graine 0), NON appariés.
 - Splitter (`footpred.eval.splitters.walk_forward_splits`) : un pli par saison de test, entraînement = saisons précédentes (croissante par défaut, glissante via `window_seasons`), PL et Liga regroupées, min 3 saisons d'entraînement. Embargo optionnel (défaut 0). Le splitter lève ValueError si une date d'entraînement atteint le début du test. Renvoie des positions iloc.
+- Features : point d'entrée unique `footpred.features.build.build_features(matches, as_of=None)`. as_of=None = mode lot ; as_of=D = features des matchs datés D, état construit sur les matchs STRICTEMENT antérieurs, buts de D et d'après jamais lus. Règle du jour : features de tous les matchs d'un jour calculées AVANT de mettre à jour avec les résultats du jour.
+- Elo (`footpred.features.elo`) : k=20, avantage domicile 65 (pour l'attendu seulement), initial 1500, promu/revenant 1450, régression 25 % vers 1500 à l'intersaison, multiplicateur de buts 1 / 1 / 1.5 / (11+d)/8. VALEURS DE DÉPART NON OPTIMISÉES : à choisir sur les plis d'entraînement uniquement. Promu = équipe sans match la saison précédente, déduit de son propre historique. Il faut fournir tout l'historique depuis le début des données (la 1re saison est déduite du plus ancien match).
+- La saison 1617 est un rodage pour Elo (tout le monde à 1500) : ses features sont peu informatives ; le benchmark l'exclut déjà.
 - DuckDB : `footpred.data.query.connect` expose le Parquet comme vue SQL `matches`.
 - Aucune table de normalisation des noms d'équipes nécessaire sur ces 20 fichiers ; garde-fou : `check_teams_per_season` (20 équipes par ligue/saison).
 
@@ -202,6 +205,8 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
   - Uniforme 1/3 : log-loss 1.0986 (= ln 3), Brier 0.6667 (= 6/9), RPS 0.2363. Son ECE (0.1128) et son accuracy sont des artefacts du départage d'égalité d'argmax : à ignorer.
   - Domicile gagne : accuracy 0.4461 (référence, pas une métrique principale).
   - Limite : les IC ne sont pas appariés ; leur recouvrement entre clôture et pré-clôture ne dit rien sur la différence réelle (test apparié à faire).
+- Elo sur les vraies données (lot, 7600 lignes, 2.3 s, 0 NaN) : équivalence lot/as_of exacte sur 30 dates tirées au hasard (futur mis à NaN) ; perturbation du futur sans effet sur 10 matchs tirés au hasard ; 2 mutations volontaires (as_of qui lit le jour, rating initial dépendant de tous les buts) détectées par les tests.
+  - Bon sens (descriptif, pas une performance) : score domicile moyen réel 0.5743 vs attendu Elo 0.5821 (avantage domicile 65 un peu élevé, non réglé) ; hors nuls, le favori Elo gagne 70.8 % ; corrélation elo_diff / différence de buts 0.439 ; ratings avant le dernier match : Arsenal 1729 et Man City 1726 en tête en PL, Barcelona 1798 et Real Madrid 1718 en Liga.
 - Splitter sur les vraies données : 7 plis (test 1920 à 2526), 760 matchs de test chacun, train de 2280 à 6840 matchs. Écart minimal entre fin du train et début du test : 48 jours (2020/21, après la saison COVID décalée), 82 jours typique. Un embargo de 14 jours ne change donc rien entre saisons.
 - Pipeline DVC : suppression de data/raw et data/processed, `dvc pull` + `dvc repro --force` -> Parquet au hash identique (SHA256 4E1C8D02...), 7600 lignes. Mesuré sur cette machine, même environnement uniquement.
 
@@ -214,4 +219,4 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.8 (Elo : avantage domicile, multiplicateur de buts, régression intersaison, promus ; via as_of + tests perturbation du futur et batch/as-of) en suivant le protocole 2.2.
+- Démarrer l'étape 1.9 (features de forme EWM buts/tirs, jours de repos, congestion ; via as_of + les deux tests anti-fuite) en suivant le protocole 2.2.
