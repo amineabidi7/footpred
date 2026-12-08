@@ -8,9 +8,3 @@ __pycache__/
 .env
 mlruns/
 *.duckdb
-
-# Les données seront versionnées par DVC (étape 1.4), pas par git
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep

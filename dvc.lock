@@ -1,0 +1,31 @@
+schema: '2.0'
+stages:
+  build_dataset:
+    cmd: uv run python -m footpred.data.build
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: faaca2b855a71cccabc317f8362b4dbd.dir
+      size: 3104644
+      nfiles: 20
+    - path: src/footpred/data/build.py
+      hash: md5
+      md5: 99510d286fad035260db1ca4a66e5a28
+      size: 646
+    - path: src/footpred/data/clean.py
+      hash: md5
+      md5: c6e4a8ee50780fb179190da5f0875422
+      size: 2830
+    - path: src/footpred/data/dataset.py
+      hash: md5
+      md5: 1c7e9973eb4ce14f854201b8e46fe897
+      size: 2172
+    - path: src/footpred/data/schema.py
+      hash: md5
+      md5: e9a99264549f10a0f8e9072d899aa89d
+      size: 2829
+    outs:
+    - path: data/processed/matches.parquet
+      hash: md5
+      md5: 9ce7f731233e283db6895b1aa414bde2
+      size: 158682

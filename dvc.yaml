@@ -1,0 +1,11 @@
+stages:
+  build_dataset:
+    cmd: uv run python -m footpred.data.build
+    deps:
+      - data/raw
+      - src/footpred/data/build.py
+      - src/footpred/data/dataset.py
+      - src/footpred/data/clean.py
+      - src/footpred/data/schema.py
+    outs:
+      - data/processed/matches.parquet

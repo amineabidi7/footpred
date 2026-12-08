@@ -5,6 +5,8 @@ description = "Prédiction 1X2 / scores (Premier League, La Liga) comparée honn
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "duckdb>=2.0.1",
+    "dvc>=3.67.1",
     "pandas>=3.1.2",
     "pandera>=0.36.0",
     "pyarrow>=26.0.1",

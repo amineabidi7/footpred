@@ -152,13 +152,13 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 **Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.4 (non démarrée)
+**Étape en cours :** 1.5 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
 - [x] 1.2 Ingestion + schéma pandera ✅
 - [x] 1.3 Audit données / noms d'équipes ✅
-- [ ] 1.4 DuckDB + DVC
+- [x] 1.4 DuckDB + DVC ✅
 - [ ] 1.5 Métriques d'évaluation
 - [ ] 1.6 Benchmark Pinnacle (proportionnel) + baselines
 - [ ] 1.7 Splitter walk-forward
@@ -182,6 +182,8 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Dates illisibles = erreur (jamais de NaT). Deux formats gérés : dd/mm/yyyy et dd/mm/yy.
 - Tri global sur (date, ligue, équipe à domicile) : les matchs d'un même jour sont à traiter comme simultanés.
 - Pinnacle absent après mi-janvier 2026 : benchmark Pinnacle uniquement sur les matchs où les 3 cotes existent (`pinnacle_mask`). 2025/26 reste dans l'entraînement et les features. Comparaison modèle vs marché toujours sur le MÊME sous-ensemble ; le nombre de matchs écartés est publié avec le résultat. Pas de benchmark de remplacement (Avg/Max) pour l'instant.
+- DVC : `data/raw` suivi par `data/raw.dvc`, pipeline `dvc.yaml` (étape `build_dataset` -> `data/processed/matches.parquet`). Remote `localstore` = dossier `Desktop/footpred-dvc-remote` (hors dépôt, sur le même disque : PAS une vraie sauvegarde). Télémétrie DVC désactivée.
+- DuckDB : `footpred.data.query.connect` expose le Parquet comme vue SQL `matches`.
 - Aucune table de normalisation des noms d'équipes nécessaire sur ces 20 fichiers ; garde-fou : `check_teams_per_season` (20 équipes par ligue/saison).
 
 ### Résultats mesurés (uniquement des chiffres produits par le code)
@@ -190,11 +192,14 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Clôture Pinnacle complète (3 cotes) : 7237 / 7600 matchs. Hors 2025/26 : 6839 / 6840 (1 match manquant, Liga 2017-10-14).
 - 2025/26 : PL 210 / 380 (cotes absentes du 2026-01-17 au 2026-05-24), Liga 188 / 380 (trou isolé le 2025-12-15, puis absentes à partir de mi-janvier). Cause de la coupure NON vérifiée.
 - Autres bookmakers (Bet365, Avg, Max) : vides à 0 % après la coupure en 2025/26 (mesuré sur les CSV bruts).
+- Pipeline DVC : suppression de data/raw et data/processed, `dvc pull` + `dvc repro --force` -> Parquet au hash identique (SHA256 4E1C8D02...), 7600 lignes. Mesuré sur cette machine, même environnement uniquement.
 
 ### Blocages / points à vérifier
+- `make` n'est pas installé sur cette machine : le Makefile est écrit mais NON exécuté. Équivalent vérifié à la main : `uv run dvc pull` puis `uv run dvc repro`.
+- Remote DVC local = même disque que les données : à remplacer par un vrai stockage distant avant de présenter le projet.
 - Pinnacle manquant après mi-janvier 2026 (voir Décisions) : cause inconnue, à surveiller pour le suivi live (2.6).
 - Hook claude-mem bloque l'outil Read (Git Bash absent) : installer Git for Windows.
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.4 (DuckDB + pipeline DVC, make reproduce) en suivant le protocole 2.2.
+- Démarrer l'étape 1.5 (métriques log-loss, Brier, RPS, ECE + tests sur cas connus) en suivant le protocole 2.2.
