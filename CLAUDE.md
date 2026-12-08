@@ -152,14 +152,14 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 
 **Dernière mise à jour :** 2026-12-08
 **Palier en cours :** 1 : Socle
-**Étape en cours :** 1.5 (non démarrée)
+**Étape en cours :** 1.6 (non démarrée)
 
 ### Étapes
 - [x] 1.1 Init uv + structure ✅
 - [x] 1.2 Ingestion + schéma pandera ✅
 - [x] 1.3 Audit données / noms d'équipes ✅
 - [x] 1.4 DuckDB + DVC ✅
-- [ ] 1.5 Métriques d'évaluation
+- [x] 1.5 Métriques d'évaluation ✅
 - [ ] 1.6 Benchmark Pinnacle (proportionnel) + baselines
 - [ ] 1.7 Splitter walk-forward
 - [ ] 1.8 Elo + tests anti-fuite
@@ -183,6 +183,7 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - Tri global sur (date, ligue, équipe à domicile) : les matchs d'un même jour sont à traiter comme simultanés.
 - Pinnacle absent après mi-janvier 2026 : benchmark Pinnacle uniquement sur les matchs où les 3 cotes existent (`pinnacle_mask`). 2025/26 reste dans l'entraînement et les features. Comparaison modèle vs marché toujours sur le MÊME sous-ensemble ; le nombre de matchs écartés est publié avec le résultat. Pas de benchmark de remplacement (Avg/Max) pour l'instant.
 - DVC : `data/raw` suivi par `data/raw.dvc`, pipeline `dvc.yaml` (étape `build_dataset` -> `data/processed/matches.parquet`). Remote `localstore` = dossier `Desktop/footpred-dvc-remote` (hors dépôt, sur le même disque : PAS une vraie sauvegarde). Télémétrie DVC désactivée.
+- Métriques (`footpred.eval.metrics`) : probs (n,3) ordre [H,D,A], outcomes 0/1/2. Brier multiclasse non divisé par K (0 à 2). ECE = top-label, 10 bins égaux. log-loss clippée à 1e-15. Entrées invalides = ValueError.
 - DuckDB : `footpred.data.query.connect` expose le Parquet comme vue SQL `matches`.
 - Aucune table de normalisation des noms d'équipes nécessaire sur ces 20 fichiers ; garde-fou : `check_teams_per_season` (20 équipes par ligue/saison).
 
@@ -202,4 +203,4 @@ Règle : une étape = un livrable testable. Aucune étape n'est ouverte avant qu
 - uv a choisi Python 3.13 (requires-python >=3.11) : fixer une version avec .python-version si besoin.
 
 ### Prochaine action
-- Démarrer l'étape 1.5 (métriques log-loss, Brier, RPS, ECE + tests sur cas connus) en suivant le protocole 2.2.
+- Démarrer l'étape 1.6 (benchmark Pinnacle : probabilités implicites, démarginage proportionnel, baseline domicile/fréquences, via pinnacle_mask) en suivant le protocole 2.2.
